@@ -1,0 +1,66 @@
+/*
+ * Step 5: a catalogue of the cascade-layer pitfalls that bite teams in
+ * the wild, written as a single stylesheet so a parser can read each
+ * symptom back as data.
+ *
+ * Every block here is a real bug pattern that has been reported in
+ * Tailwind v4 issue threads, MDN discussions, or browser bugtracker
+ * tickets. The shape of the file is intentional: we keep the canonical
+ * seven-band manifest from step 3 at the top so the *baseline* cascade
+ * is the same one steps 3 and 4 pinned. Each pitfall is then a
+ * deliberate violation that the debug helpers below should be able to
+ * flag without a human eyeballing the cascade.
+ *
+ * Pitfalls demonstrated, in order:
+ *
+ *  1. UNLAYERED RULES OUTRANK LAYERED ONES. The `.cta-banner` block at
+ *     the bottom lives OUTSIDE every `@layer { ... }` wrapper. Per the
+ *     CSS Cascade spec, unlayered rules sit ABOVE every named layer,
+ *     including `overrides`. Teams routinely paste a "quick fix" rule
+ *     into the stylesheet without wrapping it and then cannot work out
+ *     why their `overrides` band stopped winning.
+ *
+ *  2. ANONYMOUS / UNNAMED LAYERS. The `@layer { ... }` block creates a
+ *     new, addressable-only-here layer that NO later `@layer name { }`
+ *     can target. It silently sinks below every named layer mentioned
+ *     in the bare declaration. People reach for it thinking it scopes
+ *     the rules safely; in reality those rules become unreachable from
+ *     the rest of the codebase.
+ *
+ *  3. `@import url(...) layer(name)` SHADOWING. The import directly
+ *     under the priority declaration pulls a stylesheet into a
+ *     `layer(legacy)` band that was NOT named in the `@layer` priority
+ *     declaration. The browser appends `legacy` to the end of the
+ *     cascade, so the imported rules end up OUTRANKING `overrides`
+ *     instead of slotting in where the author expected. The companion
+ *     file is intentionally absent — this stylesheet is parsed for its
+ *     SHAPE, not loaded by a real browser.
+ */
+
+@layer theme, base, vendor, components, app, utilities, overrides;
+
+@import url("legacy-buttons.css") layer(legacy);
+
+@layer utilities {
+  .cta-banner {
+    background-color: #1d4ed8;
+    color: #f8fafc;
+  }
+}
+
+@layer overrides {
+  .cta-banner {
+    background-color: #b91c1c;
+  }
+}
+
+@layer {
+  .anonymous-only {
+    outline: 2px dashed magenta;
+  }
+}
+
+.cta-banner {
+  background-color: #facc15;
+  color: #111827;
+}
