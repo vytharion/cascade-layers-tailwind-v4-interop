@@ -1,0 +1,46 @@
+/*
+ * Step 4: overriding Tailwind utilities via the `overrides` layer.
+ *
+ * Step 3 placed `overrides` at the top of the seven-band manifest:
+ *   theme -> base -> vendor -> components -> app -> utilities -> overrides
+ *
+ * This file proves what that priority decision actually buys us. The
+ * `utilities` block stands in for what `@import "tailwindcss"` would
+ * inline at build time — single-class atomic rules plus a handful of
+ * deeper, higher-specificity helpers. The `overrides` block ships our
+ * project-owned replacements. The same selector text intentionally
+ * appears in both bands so we can watch the cascade resolve it.
+ *
+ * The invariant: layer priority beats selector specificity. A bare
+ * `.text-red-500 { color: ... }` rule inside `overrides` wins against
+ * a Tailwind-shipped `.text-red-500` with identical specificity AND
+ * against a multi-class chain that would normally outscore it. No
+ * `!important`, no `:where()` trick, no `[id]`-stacking — just the
+ * layer manifest at the top of the file doing its job.
+ */
+
+@layer theme, base, vendor, components, app, utilities, overrides;
+
+@layer utilities {
+  .text-red-500 {
+    color: var(--color-red-500);
+  }
+
+  .bg-blue-500 {
+    background-color: var(--color-blue-500);
+  }
+
+  .card.is-active .text-red-500 {
+    color: var(--color-red-700);
+  }
+}
+
+@layer overrides {
+  .text-red-500 {
+    color: #b91c1c;
+  }
+
+  [data-theme="brand"] .bg-blue-500 {
+    background-color: #1d4ed8;
+  }
+}

@@ -15,10 +15,13 @@ from .parser import (
     LayerRule,
     compare_layer_priority,
     custom_layers,
+    find_selector_conflicts,
     layer_priority,
     parse_layer_declarations,
     parse_layer_rules,
     resolve_cascade_order,
+    selector_layers,
+    winning_layer,
 )
 
 __all__ = [
@@ -27,8 +30,11 @@ __all__ = [
     "LayerRule",
     "compare_layer_priority",
     "custom_layers",
+    "find_selector_conflicts",
     "layer_priority",
     "parse_layer_declarations",
     "parse_layer_rules",
     "resolve_cascade_order",
+    "selector_layers",
+    "winning_layer",
 ]

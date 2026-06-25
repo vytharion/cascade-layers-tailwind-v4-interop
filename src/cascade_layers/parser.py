@@ -152,6 +152,62 @@ def custom_layers(
     return [name for name in resolve_cascade_order(css) if name not in defaults]
 
 
+def selector_layers(css: str, selector: str) -> list[str]:
+    """Return every cascade layer that owns `selector`, sorted in cascade order.
+
+    The list is de-duplicated by layer name — a selector that appears
+    twice inside the same `@layer overrides { ... }` block (or across
+    multiple `@layer overrides { ... }` blocks) still counts as one
+    layer-hit. Layers that do not contain the selector are omitted.
+    """
+
+    order = resolve_cascade_order(css)
+    hits: list[str] = []
+    for rule in parse_layer_rules(css):
+        if selector in rule.selectors and rule.name not in hits:
+            hits.append(rule.name)
+    return sorted(hits, key=order.index)
+
+
+def winning_layer(css: str, selector: str) -> str | None:
+    """Return the highest-priority cascade layer that contains `selector`.
+
+    A return value of `None` means the selector is not declared inside
+    any `@layer { ... }` block. Layer priority always beats selector
+    specificity in CSS — so the answer here is exactly the rule a
+    browser would apply, regardless of how complex the losing layer's
+    selectors happen to be.
+    """
+
+    hits = selector_layers(css, selector)
+    if not hits:
+        return None
+    return hits[-1]
+
+
+def find_selector_conflicts(css: str) -> dict[str, list[str]]:
+    """Return selectors that appear in more than one cascade layer.
+
+    The mapping is `{selector: [layer_names_in_cascade_order]}`. Only
+    selectors with two or more *distinct* owning layers are included —
+    duplicates inside the same layer are not conflicts, they are the
+    last-wins behaviour CSS has always had.
+    """
+
+    order = resolve_cascade_order(css)
+    owners: dict[str, list[str]] = {}
+    for rule in parse_layer_rules(css):
+        for selector in rule.selectors:
+            existing = owners.setdefault(selector, [])
+            if rule.name not in existing:
+                existing.append(rule.name)
+    conflicts: dict[str, list[str]] = {}
+    for selector, layers in owners.items():
+        if len(layers) > 1:
+            conflicts[selector] = sorted(layers, key=order.index)
+    return conflicts
+
+
 def _extract_balanced_block(source: str, open_index: int) -> str | None:
     if open_index >= len(source) or source[open_index] != "{":
         return None
