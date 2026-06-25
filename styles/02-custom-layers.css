@@ -1,0 +1,57 @@
+/*
+ * Step 3: slot custom layers ALONGSIDE Tailwind v4's defaults.
+ *
+ * Tailwind v4 ships four layers in this fixed relative order:
+ *   theme -> base -> components -> utilities
+ *
+ * For a real application we usually need more priority bands than that.
+ * Here we interleave three custom layers without disturbing Tailwind's
+ * internal order:
+ *
+ *   vendor     -> third-party CSS that must beat the framework base
+ *                 (typography resets, prose pre styling, etc.) but
+ *                 lose to anything we author ourselves.
+ *   app        -> our own opinionated component classes that must beat
+ *                 Tailwind's `components` so a `.card-title` we wrote
+ *                 wins over a generic component utility.
+ *   overrides  -> the escape-hatch band — wins against even utilities,
+ *                 so the rare `!important`-style overrides live here
+ *                 instead of polluting the rest of the cascade.
+ *
+ * The single @layer statement at the top fixes priority for all seven
+ * names. Anything that arrives later — our own `@layer` blocks, the
+ * `@layer` rules Tailwind inlines through `@import` — slots into the
+ * matching band by NAME, not by source position.
+ */
+
+@layer theme, base, vendor, components, app, utilities, overrides;
+
+@import "tailwindcss";
+
+@layer vendor {
+  .prose pre {
+    background-color: #0f172a;
+    color: #e2e8f0;
+    border-radius: 0.375rem;
+    padding: 0.75rem 1rem;
+  }
+}
+
+@layer app {
+  .card-title {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+  }
+
+  .card-meta {
+    color: #64748b;
+    font-size: 0.875rem;
+  }
+}
+
+@layer overrides {
+  .force-black {
+    color: #000;
+  }
+}

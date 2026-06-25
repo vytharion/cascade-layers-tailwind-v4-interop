@@ -10,16 +10,24 @@ v4 plugs its own base/components/utilities layers into the same stack.
 from __future__ import annotations
 
 from .parser import (
+    TAILWIND_V4_DEFAULT_LAYERS,
     LayerDeclaration,
     LayerRule,
+    compare_layer_priority,
+    custom_layers,
+    layer_priority,
     parse_layer_declarations,
     parse_layer_rules,
     resolve_cascade_order,
 )
 
 __all__ = [
+    "TAILWIND_V4_DEFAULT_LAYERS",
     "LayerDeclaration",
     "LayerRule",
+    "compare_layer_priority",
+    "custom_layers",
+    "layer_priority",
     "parse_layer_declarations",
     "parse_layer_rules",
     "resolve_cascade_order",

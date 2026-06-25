@@ -22,6 +22,14 @@ _COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
 _DECLARATION_RE = re.compile(r"@layer\s+([A-Za-z0-9_,\s.-]+);")
 _BLOCK_HEAD_RE = re.compile(r"@layer\s+([A-Za-z0-9_.-]+)\s*\{")
 
+TAILWIND_V4_DEFAULT_LAYERS: tuple[str, ...] = ("theme", "base", "components", "utilities")
+"""The four cascade layers Tailwind v4 registers via its own `@import "tailwindcss"`.
+
+Step 3 of the tutorial slots additional layers around these defaults; the
+constant is exported so reader code can ask "which of my layers are mine
+versus inherited from the framework?" without re-hardcoding the list.
+"""
+
 
 @dataclass(frozen=True)
 class LayerDeclaration:
@@ -90,6 +98,58 @@ def resolve_cascade_order(css: str) -> list[str]:
             order.append(rule.name)
             seen.add(rule.name)
     return order
+
+
+def layer_priority(css: str, name: str) -> int | None:
+    """Return the cascade-priority index of `name` in `css`, or None if absent.
+
+    A higher index wins against a lower index. The index is the position
+    the layer occupies in the resolved cascade order, so step 3 readers
+    can ask "where exactly does my `overrides` layer land?" without
+    eyeballing the `@layer` statement themselves.
+    """
+
+    order = resolve_cascade_order(css)
+    if name not in order:
+        return None
+    return order.index(name)
+
+
+def compare_layer_priority(css: str, a: str, b: str) -> int:
+    """Compare two layers by cascade priority.
+
+    Returns -1 if `a` has lower priority than `b` (i.e. `b` wins when both
+    target the same selector), +1 if `a` has higher priority, and 0 if
+    they share priority. Raises `KeyError` if either layer is absent —
+    silently treating "missing" as "equal priority" would hide the kind
+    of typo step 3 specifically warns against.
+    """
+
+    order = resolve_cascade_order(css)
+    if a not in order:
+        raise KeyError(a)
+    if b not in order:
+        raise KeyError(b)
+    index_a = order.index(a)
+    index_b = order.index(b)
+    if index_a < index_b:
+        return -1
+    if index_a > index_b:
+        return 1
+    return 0
+
+
+def custom_layers(
+    css: str,
+    defaults: tuple[str, ...] = TAILWIND_V4_DEFAULT_LAYERS,
+) -> list[str]:
+    """Return the cascade layers in `css` that are NOT part of `defaults`.
+
+    Useful for the step 3 narrative: "tell me which layers I added on top
+    of Tailwind's built-ins, in their cascade order".
+    """
+
+    return [name for name in resolve_cascade_order(css) if name not in defaults]
 
 
 def _extract_balanced_block(source: str, open_index: int) -> str | None:
