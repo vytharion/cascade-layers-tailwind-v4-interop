@@ -1,0 +1,50 @@
+/*
+ * Step 1 baseline: demonstrate plain CSS cascade layers without Tailwind.
+ *
+ * The single @layer statement at the top fixes the cascade order for the
+ * four named layers. Whatever rules later land inside `utilities` win
+ * against rules in `components`, which win against `base`, which win
+ * against `reset` — regardless of selector specificity.
+ */
+
+@layer reset, base, components, utilities;
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+  }
+}
+
+@layer base {
+  body {
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+    color: #1f2937;
+  }
+
+  a {
+    color: #2563eb;
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    background-color: #2563eb;
+    color: white;
+  }
+}
+
+@layer utilities {
+  .text-red {
+    color: #dc2626;
+  }
+}
